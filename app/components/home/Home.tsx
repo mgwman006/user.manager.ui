@@ -2,17 +2,21 @@ import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Avatar,
+  Button,
   Image,
   Layout,
   Menu,
+  Space,
   Spin,
   Typography,
 } from "antd";
 import {
   BankOutlined,
   HomeOutlined,
+  KeyOutlined,
   MailOutlined,
   SettingOutlined,
+  ShopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import { AccountState } from "../../types/types";
@@ -21,6 +25,9 @@ import { getTokenExpiration, isTokenExpired } from "../../utilities/token";
 
 const { Content, Header, Sider } = Layout;
 const { Text } = Typography;
+const listingAppUrl = import.meta.env.VITE_LISTING_APP_URL?.trim();
+const tenantAppUrl = import.meta.env.VITE_TENANT_APP_URL?.trim();
+const landlordAppUrl = import.meta.env.VITE_LANDLORD_APP_URL?.trim();
 export default function Home() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -124,6 +131,41 @@ export default function Home() {
       <Layout>
         <Header className="dashboard-header">
           <Text strong className="dashboard-header-title">User Manager</Text>
+          <Space size="small" style={{ marginInlineStart: "auto", marginInlineEnd: 16 }}>
+            <Button
+              type="text"
+              icon={<ShopOutlined />}
+              href={listingAppUrl || undefined}
+              target="_blank"
+              rel="noreferrer"
+              disabled={!listingAppUrl}
+              title={!listingAppUrl ? "Configure VITE_LISTING_APP_URL to enable this link" : undefined}
+            >
+              Listings
+            </Button>
+            <Button
+              type="text"
+              icon={<KeyOutlined />}
+              href={tenantAppUrl || undefined}
+              target="_blank"
+              rel="noreferrer"
+              disabled={!tenantAppUrl}
+              title={!tenantAppUrl ? "Configure VITE_TENANT_APP_URL to enable this link" : undefined}
+            >
+              Tenant app
+            </Button>
+            <Button
+              type="text"
+              icon={<BankOutlined />}
+              href={landlordAppUrl || undefined}
+              target="_blank"
+              rel="noreferrer"
+              disabled={!landlordAppUrl}
+              title={!landlordAppUrl ? "Configure VITE_LANDLORD_APP_URL to enable this link" : undefined}
+            >
+              Landlord app
+            </Button>
+          </Space>
           <div className="dashboard-user">
             <Avatar icon={<UserOutlined />} />
             <Text className="dashboard-user-name">
