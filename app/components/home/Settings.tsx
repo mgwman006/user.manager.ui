@@ -1,18 +1,17 @@
-import { Button, Card, Descriptions, Space, Typography } from "antd";
+import { Button, Card, Descriptions, Flex, Typography } from "antd";
 import { useAccount } from "../../store/account/AccountContext";
+import PageLayout from "../PageLayout";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 export default function Settings() {
   const { state, requireAuthentication } = useAccount();
   const account = state.accountDetails;
 
   return (
-    <div className="page-container">
-      <Title level={2}>Settings</Title>
-      <p className="page-description">Review your account access and sign-in session.</p>
+    <PageLayout title="Settings" description="Review your account access and sign-in session.">
       <Card title="Account access">
-        <Space direction="vertical" size="large" style={{ width: "100%" }}>
-          <Descriptions column={1} bordered>
+        <Flex vertical gap="large">
+          <Descriptions column={{ xs: 1, sm: 2 }} layout="vertical">
             <Descriptions.Item label="Email">{account?.email || "—"}</Descriptions.Item>
             <Descriptions.Item label="Phone number">{account?.phoneNumber || "—"}</Descriptions.Item>
             <Descriptions.Item label="Session status">
@@ -22,8 +21,8 @@ export default function Settings() {
           <div>
             <Button danger onClick={() => requireAuthentication()}>Sign out</Button>
           </div>
-        </Space>
+        </Flex>
       </Card>
-    </div>
+    </PageLayout>
   );
 }

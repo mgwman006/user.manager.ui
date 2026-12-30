@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Card, Flex, List, Popconfirm, Space, Spin, Tag, Typography, notification } from "antd";
+import { Alert, Button, Card, Col, Flex, List, Popconfirm, Row, Space, Spin, Tag, Typography, notification } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { invitationApi } from "../../api/api";
 import { getUserMemberships } from "../../services/organisationService";
 import { useAccount } from "../../store/account/AccountContext";
 import { InvitationDetailsDTO } from "../../types/types";
 import { handleApiError } from "../../utilities/error-handler";
+import PageLayout from "../PageLayout";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export default function InvitationsPage() {
   const { state, dispatch } = useAccount();
@@ -102,28 +103,24 @@ export default function InvitationsPage() {
   }
 
   return (
-    <div className="page-container">
+    <PageLayout title="Invitations" description="Review invitations to join organisations." actions={
+      <Button
+        icon={<ReloadOutlined />}
+        disabled={loading || !!action}
+        onClick={() => setRefresh((value) => value + 1)}
+      >
+        Refresh
+      </Button>
+    }>
       {contextHolder}
-      <Flex justify="space-between" align="center" wrap="wrap" gap="middle">
-        <Title level={2}>Invitations</Title>
-        <Button
-          icon={<ReloadOutlined />}
-          disabled={loading || !!action}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Refresh
-        </Button>
-      </Flex>
-      <p className="page-description">Review invitations to join organisations.</p>
       <Alert
         type="info"
         showIcon
         message="Only pending invitations are available from the server. Responses shown here disappear when you refresh or leave this page."
-        style={{ marginBottom: 16 }}
       />
       <Card>
         {loading ? (
-          <Flex justify="center" style={{ padding: 40 }}><Spin size="large" /></Flex>
+          <Flex justify="center"><Spin size="large" /></Flex>
         ) : loadFailed ? (
           <Alert type="error" message="Unable to load invitations" action={
             <Button onClick={() => setRefresh((value) => value + 1)}>Retry</Button>
@@ -135,30 +132,34 @@ export default function InvitationsPage() {
             locale={{ emptyText: "No pending invitations" }}
             renderItem={(invitation) => (
               <List.Item>
-                <Flex justify="space-between" align="center" wrap="wrap" gap="middle" style={{ width: "100%" }}>
-                  <Space direction="vertical" size={4}>
-                    <Text strong>{invitation.organizationName}</Text>
-                    <Text type="secondary">Role: {invitation.role}</Text>
-                    <Tag color={invitation.status === "PENDING" ? "gold" : invitation.status === "ACCEPTED" ? "green" : "default"}>
-                      {invitation.status}
-                    </Tag>
-                  </Space>
+                <Row justify="space-between" align="middle" gutter={[16, 16]}>
+                  <Col xs={24} sm={14}>
+                    <Flex vertical gap={4}>
+                      <Typography.Paragraph strong ellipsis={{ tooltip: invitation.organizationName }}>{invitation.organizationName}</Typography.Paragraph>
+                      <Text type="secondary">Role: {invitation.role}</Text>
+                      <Tag color={invitation.status === "PENDING" ? "gold" : invitation.status === "ACCEPTED" ? "green" : "default"}>
+                        {invitation.status}
+                      </Tag>
+                    </Flex>
+                  </Col>
                   {invitation.status === "PENDING" && (
-                    <Space wrap>
-                      <Button type="primary" disabled={!!action} loading={action?.id === invitation.id && action.type === "accept"} onClick={() => void respond(invitation, "accept")}>
-                        Accept
-                      </Button>
-                      <Popconfirm title="Decline this invitation?" onConfirm={() => respond(invitation, "decline")} okText="Decline">
-                        <Button danger disabled={!!action} loading={action?.id === invitation.id && action.type === "decline"}>Decline</Button>
-                      </Popconfirm>
-                    </Space>
+                    <Col xs={24} sm={10}>
+                      <Space wrap>
+                        <Button type="primary" disabled={!!action} loading={action?.id === invitation.id && action.type === "accept"} onClick={() => void respond(invitation, "accept")}>
+                          Accept
+                        </Button>
+                        <Popconfirm title="Decline this invitation?" onConfirm={() => respond(invitation, "decline")} okText="Decline">
+                          <Button danger disabled={!!action} loading={action?.id === invitation.id && action.type === "decline"}>Decline</Button>
+                        </Popconfirm>
+                      </Space>
+                    </Col>
                   )}
-                </Flex>
+                </Row>
               </List.Item>
             )}
           />
         )}
       </Card>
-    </div>
+    </PageLayout>
   );
 }
