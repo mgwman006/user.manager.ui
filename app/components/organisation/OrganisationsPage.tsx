@@ -1,10 +1,9 @@
-import { notification, Typography } from "antd";
+import { notification } from "antd";
 import { useEffect, useState } from "react";
 import { useAccount } from "../../store/account/AccountContext";
 import { getUserMemberships } from "../../services/organisationService";
 import OrganisationList from "./OrganisationList";
-
-const { Title } = Typography;
+import PageLayout from "../PageLayout";
 
 export default function OrganisationsPage() {
   const { state, dispatch } = useAccount();
@@ -41,10 +40,8 @@ export default function OrganisationsPage() {
   }, [userId, token, dispatch, notificationApi, refresh]);
 
   return (
-    <div className="page-container">
+    <PageLayout title="Organisations" description="Manage your organisation memberships and create new organisations.">
       {contextHolder}
-      <Title level={2}>Organisations</Title>
-      <p className="page-description">Manage your organisation memberships and create new organisations.</p>
       <OrganisationList
         membershipsData={memberships}
         notificationApi={notificationApi}
@@ -52,6 +49,6 @@ export default function OrganisationsPage() {
         loadFailed={loadFailed}
         onRefresh={() => setRefresh((value) => value + 1)}
       />
-    </div>
+    </PageLayout>
   );
 }

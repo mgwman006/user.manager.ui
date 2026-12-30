@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Alert, Button, Collapse, Flex, Form, Input, Modal, Result, Select, Spin, Tag, Typography } from 'antd';
-import { PlusOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Empty, Flex, Form, Input, Modal, Row, Select, Spin, Tag, Typography } from 'antd';
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import { useAccount } from '../../store/account/AccountContext';
 import { InvitationCreateRequestDTO, MembershipDetailsDTO } from '../../types/types';
 import { NotificationInstance } from 'antd/es/notification/interface';
-import { OrganizationCreateDTO } from '../../types/organisation';
-import { createOrganisation, getUserMemberships, inviteOrganisationMember } from '../../services/organisationService';
+import { inviteOrganisationMember } from '../../services/organisationService';
 import OrganisationMembers from './OrganisationMembers';
 
 type OrganisationListProps = {
@@ -19,34 +19,12 @@ type OrganisationListProps = {
 const { Text } = Typography;
 
 export default function OrganisationList({ membershipsData, notificationApi, loading, loadFailed, onRefresh }: OrganisationListProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
   const [selectedOrganisation, setSelectedOrganisation] = useState<MembershipDetailsDTO | null>(null);
   const [openOrganisations, setOpenOrganisations] = useState<string[]>([]);
   const [isAddingMember, setIsAddingMember] = useState(false);
-  const [organisationForm] = Form.useForm<OrganizationCreateDTO>();
   const [membershipForm] = Form.useForm<Omit<InvitationCreateRequestDTO, "adminUserId">>();
-  const { state, dispatch } = useAccount();
-
-  async function handleCreateOrganisation(values: OrganizationCreateDTO): Promise<void> {
-    setIsSubmitting(true);
-    try {
-      const createdOrganisation = await createOrganisation(state.accountDetails, values, notificationApi);
-      if (!createdOrganisation) {
-        return;
-      }
-
-      setIsModalOpen(false);
-      organisationForm.resetFields();
-
-      const updatedMemberships = await getUserMemberships(state.accountDetails, notificationApi);
-      if (updatedMemberships) {
-        dispatch({ type: "SET_MEMBERSHIPS", payload: updatedMemberships });
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const { state } = useAccount();
 
   async function handleAddMember(values: Omit<InvitationCreateRequestDTO, "adminUserId">): Promise<void> {
     if (!selectedOrganisation) {
@@ -72,62 +50,70 @@ export default function OrganisationList({ membershipsData, notificationApi, loa
 
 
   return (
-    <div>
-      <Flex justify="space-between" align="center" wrap="wrap" gap="middle" style={{ marginBottom: 16 }}>
-        <h2>Your Organisations</h2>
-        <Flex gap="small">
+    <Flex vertical gap="middle">
+      <Flex justify="space-between" align="center" wrap="wrap" gap="middle">
+        <Typography.Title level={4}>Your Organisations</Typography.Title>
+        <Flex gap="small" wrap="wrap">
           <Button icon={<ReloadOutlined />} onClick={onRefresh} disabled={loading}>Refresh</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/organisations/create")}>
             Create New Organisation
           </Button>
         </Flex>
       </Flex>
 
-      {loading ? (
-        <Flex justify="center" style={{ padding: 40 }}><Spin size="large" /></Flex>
-      ) : loadFailed ? (
-        <Alert type="error" message="Unable to load organisations" action={<Button onClick={onRefresh}>Retry</Button>} />
-      ) : membershipsData.length === 0 ? (
-        <Result
-          status="info"
-          title="No organisations yet"
-          subTitle="Create an organisation to start managing its members."
-          extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>Create Organisation</Button>}
-        />
-      ) : (
-        <Flex vertical gap="middle">
-          <div><Tag>{membershipsData.length} {membershipsData.length === 1 ? "organisation" : "organisations"}</Tag></div>
-          <Collapse
-            activeKey={openOrganisations}
-            onChange={(keys) => setOpenOrganisations(keys)}
-            items={membershipsData.map((item) => ({
-              key: String(item.organizationId),
-              label: (
-                <Flex justify="space-between" align="center" wrap="wrap" gap="small">
-                  <Text strong>{item.organizationName || "Unnamed Organisation"}</Text>
-                  {item.membershipRole && <Tag>Role: {item.membershipRole}</Tag>}
-                </Flex>
-              ),
-              children: openOrganisations.includes(String(item.organizationId)) ? (
-                <Flex vertical gap="middle">
-                  <Flex justify="space-between" align="center" wrap="wrap" gap="small">
-                    <Text strong>Members</Text>
-                    {(item.membershipRole === "OWNER" || item.membershipRole === "ADMIN") && (
-                      <Button icon={<PlusOutlined />} onClick={() => setSelectedOrganisation(item)}>Add member</Button>
+      <Card>
+        {loading ? (
+          <Flex justify="center"><Spin size="large" /></Flex>
+        ) : loadFailed ? (
+          <Alert type="error" message="Unable to load organisations" action={<Button onClick={onRefresh}>Retry</Button>} />
+        ) : membershipsData.length === 0 ? (
+          <Empty description="No organisations yet">
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/organisations/create")}>Create Organisation</Button>
+          </Empty>
+        ) : (
+          <Flex vertical gap="middle">
+            <div><Tag>{membershipsData.length} {membershipsData.length === 1 ? "organisation" : "organisations"}</Tag></div>
+            {membershipsData.map((item) => {
+              const key = String(item.organizationId);
+              const isOpen = openOrganisations.includes(key);
+              return (
+                <Card size="small" key={key}>
+                  <Flex vertical gap="middle">
+                    <Row align="middle" gutter={[8, 8]}>
+                      <Col xs={24} md={12}>
+                        <Typography.Paragraph strong ellipsis={{ tooltip: item.organizationName }}>{item.organizationName || "Unnamed Organisation"}</Typography.Paragraph>
+                      </Col>
+                      <Col xs={24} md={12}>
+                        <Flex align="center" wrap="wrap" gap="small">
+                          {item.membershipRole && <Tag>Role: {item.membershipRole}</Tag>}
+                          <Button
+                            aria-expanded={isOpen}
+                            aria-controls={`organisation-members-${key}`}
+                            onClick={() => setOpenOrganisations((keys) => isOpen ? keys.filter((id) => id !== key) : [...keys, key])}
+                          >
+                            {isOpen ? "Hide members" : "Show members"}
+                          </Button>
+                        </Flex>
+                      </Col>
+                    </Row>
+                    {isOpen && (
+                      <Flex vertical gap="middle" id={`organisation-members-${key}`}>
+                        <Flex justify="space-between" align="center" wrap="wrap" gap="small">
+                          <Text strong>Members</Text>
+                          {(item.membershipRole === "OWNER" || item.membershipRole === "ADMIN") && (
+                            <Button icon={<PlusOutlined />} onClick={() => setSelectedOrganisation(item)}>Add member</Button>
+                          )}
+                        </Flex>
+                        <OrganisationMembers organisationId={item.organizationId} token={state.accountDetails?.token} notificationApi={notificationApi} />
+                      </Flex>
                     )}
                   </Flex>
-                  <OrganisationMembers
-                    key={item.organizationId}
-                    organisationId={item.organizationId}
-                    token={state.accountDetails?.token}
-                    notificationApi={notificationApi}
-                  />
-                </Flex>
-              ) : null,
-            }))}
-          />
-        </Flex>
-      )}
+                </Card>
+              );
+            })}
+          </Flex>
+        )}
+      </Card>
 
       <Modal
         title={`Invite member to ${selectedOrganisation?.organizationName ?? "organisation"}`}
@@ -159,131 +145,6 @@ export default function OrganisationList({ membershipsData, notificationApi, loa
         </Form>
       </Modal>
 
-      <Modal
-        title="Create New Organisation"
-        onCancel={() => setIsModalOpen(false)}
-        footer={null}
-        open={isModalOpen}
-        width={{
-          xs: '90%',
-          sm: '80%',
-          md: '60%',
-          lg: '60%',
-          xl: '60%',
-          xxl: '60%',
-        }}
-      >
-        <Form
-          onFinish={handleCreateOrganisation}
-          form={organisationForm}
-          layout="horizontal"
-          size="large"
-          labelCol={{ span: 6 }}
-          wrapperCol={{ span: 18 }}
-        >
-          <Form.Item
-            style={{ width: '100%' }}
-            label="Organisation Name"
-            name="name"
-            rules={[{ required: true, message: 'Please input the organisation name!' }]}
-          >
-            <Input width="100%" />
-          </Form.Item>
-
-          <Form.Item
-            label="Business Email"
-            name="businessEmail"
-            rules={[{ required: true, message: 'Please input the business email!' }]}
-          >
-            <Input type="email" />
-          </Form.Item>
-
-          <Form.Item
-            label="Organisation Type"
-            name="type"
-            rules={[{ required: true, message: 'Please select the organisation type!' }]}
-          >
-            <Select
-              defaultValue="Select Type"
-              options={[
-                { value: 'CONSTRUCTION_COMPANY', label: 'Construction Company' },
-                { value: 'PROPERTY_MANAGER', label: 'Property Manager' },
-                { value: 'REAL_ESTATE_AGENCY', label: 'Real Estate Agency' },
-                { value: 'SUPPLIER', label: 'Supplier' },
-                { value: 'CONTRACTOR', label: 'Contractor' },
-                { value: 'CONSULTANT', label: 'Consultant' },
-                { value: 'OTHER', label: 'Other' },
-              ]}
-            />
-          </Form.Item>
-
-          <Form.Item
-            label="Postal Code"
-            name={['address', 'postalCode']}
-            rules={[{ required: false, message: 'Please input the postal code!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Street Number"
-            name={['address', 'streetNumber']}
-            rules={[{ required: false, message: 'Please input the street number!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Street Name"
-            name={['address', 'streetName']}
-            rules={[{ required: true, message: 'Please input the street name!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Ward"
-            name={['address', 'ward']}
-            rules={[{ required: true, message: 'Please input the ward!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-
-          <Form.Item
-            label="City"
-            name={['address', 'city']}
-            rules={[{ required: true, message: 'Please input the city!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Region"
-            name={['address', 'region']}
-            rules={[{ required: true, message: 'Please input the region!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Country"
-            name={['address', 'country']}
-            rules={[{ required: true, message: 'Please input the country!' }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label={null}
-          >
-            <Button type="primary" htmlType="submit" loading={isSubmitting}>
-              Create Organisation <RightOutlined />
-            </Button>
-          </Form.Item>
-          
-        </Form>
-      </Modal>
-    </div>
+    </Flex>
   );
 }

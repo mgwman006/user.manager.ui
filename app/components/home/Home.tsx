@@ -1,37 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Avatar,
   Button,
-  Image,
+  Card,
+  Dropdown,
+  Flex,
+  Grid,
   Layout,
-  Menu,
-  Space,
   Spin,
   Typography,
 } from "antd";
 import {
   BankOutlined,
   HomeOutlined,
-  KeyOutlined,
   MailOutlined,
   SettingOutlined,
-  ShopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import { AccountState } from "../../types/types";
 import { useAccount } from "../../store/account/AccountContext";
 import { getTokenExpiration, isTokenExpired } from "../../utilities/token";
 
-const { Content, Header, Sider } = Layout;
+const { Content, Header } = Layout;
 const { Text } = Typography;
 const listingAppUrl = import.meta.env.VITE_LISTING_APP_URL?.trim();
 const tenantAppUrl = import.meta.env.VITE_TENANT_APP_URL?.trim();
 const landlordAppUrl = import.meta.env.VITE_LANDLORD_APP_URL?.trim();
+const agentAppUrl = import.meta.env.VITE_AGENT_APP_URL?.trim();
+const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL?.trim();
 export default function Home() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const screens = Grid.useBreakpoint();
   const { state, dispatch, requireAuthentication } = useAccount();
   const accountStateString = searchParams.get("state");
   const accountDetails = state.accountDetails;
@@ -106,77 +108,97 @@ export default function Home() {
     };
   }, [accountStateString, accountDetails?.token, requireAuthentication]);
 
-  const selectedKey = location.pathname === "/" ? "/" : location.pathname;
+  const selectedKey = location.pathname.startsWith("/organisations") ? "/organisations" : location.pathname;
+  const navLinks = [
+    { label: "Listings", href: listingAppUrl },
+    { label: "TenantApp", href: tenantAppUrl },
+    { label: "OwnerApp", href: landlordAppUrl },
+    { label: "AgentApp", href: agentAppUrl },
+  ];
+  const serviceSwitcherIcon = (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor">
+      {[3, 8, 13].flatMap((x) => [3, 8, 13].map((y) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />
+      )))}
+    </svg>
+  );
+  const accountName = userDetails ? `${userDetails.firstName} ${userDetails.lastName}` : "Loading account";
+  const managementMenuItems = [
+    { key: "/", icon: <HomeOutlined />, label: "Home" },
+    { key: "/profile", icon: <UserOutlined />, label: "User Profile" },
+    { key: "/organisations", icon: <BankOutlined />, label: "Organisations" },
+    { key: "/invitations", icon: <MailOutlined />, label: "Invitations" },
+    { key: "/settings", icon: <SettingOutlined />, label: "Settings" },
+  ];
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Sider breakpoint="lg" collapsedWidth="0" theme="dark">
-        <div className="dashboard-brand">
-          <Image preview={false} src="/tante-logo.svg" width={100} height={30} />
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          onClick={({ key }) => navigate(key)}
-          items={[
-            { key: "/", icon: <HomeOutlined />, label: "Home" },
-            { key: "/profile", icon: <UserOutlined />, label: "User Profile" },
-            { key: "/organisations", icon: <BankOutlined />, label: "Organisations" },
-            { key: "/invitations", icon: <MailOutlined />, label: "Invitations" },
-            { key: "/settings", icon: <SettingOutlined />, label: "Settings" },
-          ]}
-        />
-      </Sider>
-      <Layout>
-        <Header className="dashboard-header">
-          <Text strong className="dashboard-header-title">User Manager</Text>
-          <Space size="small" style={{ marginInlineStart: "auto", marginInlineEnd: 16 }}>
-            <Button
-              type="text"
-              icon={<ShopOutlined />}
-              href={listingAppUrl || undefined}
-              target="_blank"
-              rel="noreferrer"
-              disabled={!listingAppUrl}
-              title={!listingAppUrl ? "Configure VITE_LISTING_APP_URL to enable this link" : undefined}
+    <Layout>
+      <Header style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "0 3.5%", background: "#0c2e47", lineHeight: "normal", height: "54px" }}>
+        <a
+          href={mainSiteUrl || undefined}
+          aria-label="Tante main site"
+          title={!mainSiteUrl ? "Configure VITE_MAIN_SITE_URL to enable this link" : undefined}
+          style={{ flex: "0 0 auto", color: "#fff", fontSize: "32px", fontWeight: 800, letterSpacing: "-2px", lineHeight: 1, textDecoration: "none" }}
+        >
+          tante<span style={{ color: "#7ce785" }}>.</span>
+        </a>
+        <Flex align="center" gap="small" style={{ marginLeft: "auto" }}>
+          {screens.xl ? (
+            <Flex align="center" gap="middle">
+              {navLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href || "#"}
+                  target={link.href?.startsWith("http") ? "_blank" : undefined}
+                  rel={link.href?.startsWith("http") ? "noreferrer" : undefined}
+                  style={{
+                    color: "#fff",
+                    fontSize: "15px",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    whiteSpace: "nowrap",
+                    pointerEvents: link.href ? "auto" : "none",
+                    opacity: link.href ? 1 : 0.5,
+                  }}
+                  title={!link.href ? "Configure this app URL to enable the link" : ""}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </Flex>
+          ) : (
+            <Dropdown menu={{ items: navLinks.map((link) => ({
+              key: link.label,
+              disabled: !link.href,
+              label: link.href ? <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a> : link.label,
+            })) }} trigger={["click"]}>
+              <Button type="text" icon={serviceSwitcherIcon} aria-label="Open apps menu" style={{ color: "white" }} />
+            </Dropdown>
+          )}
+          <Dropdown
+            menu={{
+              selectedKeys: [selectedKey],
+              items: managementMenuItems,
+              onClick: ({ key }) => navigate(key),
+            }}
+            trigger={["click"]}
+          >
+            <button
+              type="button"
+              aria-label="Open management menu"
+              title={accountName}
+              style={{ background: "none", border: 0, padding: 0, lineHeight: 0, cursor: "pointer" }}
             >
-              Listings
-            </Button>
-            <Button
-              type="text"
-              icon={<KeyOutlined />}
-              href={tenantAppUrl || undefined}
-              target="_blank"
-              rel="noreferrer"
-              disabled={!tenantAppUrl}
-              title={!tenantAppUrl ? "Configure VITE_TENANT_APP_URL to enable this link" : undefined}
-            >
-              Tenant app
-            </Button>
-            <Button
-              type="text"
-              icon={<BankOutlined />}
-              href={landlordAppUrl || undefined}
-              target="_blank"
-              rel="noreferrer"
-              disabled={!landlordAppUrl}
-              title={!landlordAppUrl ? "Configure VITE_LANDLORD_APP_URL to enable this link" : undefined}
-            >
-              Landlord app
-            </Button>
-          </Space>
-          <div className="dashboard-user">
-            <Avatar icon={<UserOutlined />} />
-            <Text className="dashboard-user-name">
-              {userDetails ? `${userDetails.firstName} ${userDetails.lastName}` : "Loading account"}
-            </Text>
-          </div>
-        </Header>
-        <Content className="dashboard-content">
-          {accountDetails && !accountStateString && !isTokenExpired(accountDetails.token) ? <Outlet /> : <div className="dashboard-loading"><Spin size="large" /></div>}
-        </Content>
-      </Layout>
+              <Avatar icon={<UserOutlined />} />
+            </button>
+          </Dropdown>
+        </Flex>
+      </Header>
+      <Content>
+        <Card variant="borderless" size={screens.md ? "default" : "small"}>
+          {accountDetails && !accountStateString && !isTokenExpired(accountDetails.token) ? <Outlet /> : <Flex align="center" justify="center"><Spin size="large" /></Flex>}
+        </Card>
+      </Content>
     </Layout>
   );
 }

@@ -54,7 +54,8 @@ return (
         components: {
           // 🔵 Layout (Navy branding)
           Layout: {
-            headerBg: "#0F172A",
+            headerBg: "#ffffff",
+            headerPadding: "0 16px",
             siderBg: "#0F172A",
           },
 

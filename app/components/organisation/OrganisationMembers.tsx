@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, List, Spin } from "antd";
+import { Alert, Button, Flex, List, Spin } from "antd";
 import { NotificationInstance } from "antd/es/notification/interface";
 import { MembershipDetailsDTO } from "../../types/types";
 import { getOrganisationMembers } from "../../services/organisationService";
@@ -37,7 +37,7 @@ export default function OrganisationMembers({ organisationId, token, notificatio
   }, [organisationId, token, notificationApi, attempt]);
 
   if (loading) {
-    return <Spin tip="Loading members"><div style={{ minHeight: 80 }} /></Spin>;
+    return <Flex justify="center"><Spin aria-label="Loading members" /></Flex>;
   }
   if (!members) {
     return (
