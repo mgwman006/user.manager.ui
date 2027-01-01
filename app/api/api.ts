@@ -19,15 +19,35 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
   return () => { unauthorizedListeners.delete(listener); };
 }
 
+function getAuthorizationHeader(config: unknown): string | undefined {
+  if (typeof config !== "object" || config === null || !("headers" in config)) {
+    return undefined;
+  }
+
+  const headers = config.headers;
+  if (typeof headers !== "object" || headers === null) {
+    return undefined;
+  }
+
+  const get = Reflect.get(headers, "get");
+  const value = typeof get === "function"
+    ? get.call(headers, "Authorization")
+    : Reflect.get(headers, "Authorization") ?? Reflect.get(headers, "authorization");
+
+  return typeof value === "string" && value.startsWith("Bearer ")
+    ? value
+    : undefined;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response) {
       if (error.response.status === 401) {
-        const authorization = error.config?.headers?.get?.("Authorization");
-        unauthorizedListeners.forEach((listener) => listener(
-          typeof authorization === "string" ? authorization : undefined,
-        ));
+        const authorization = getAuthorizationHeader(error.config);
+        if (authorization) {
+          unauthorizedListeners.forEach((listener) => listener(authorization));
+        }
       }
       const { message, data, statusCode } = error.response.data ?? {};
 
