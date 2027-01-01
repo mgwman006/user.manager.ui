@@ -34,10 +34,6 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
-Set `VITE_MAIN_SITE_URL` for the header logo and `VITE_AGENT_APP_URL` for the
-agent service link. The local defaults are `http://localhost:4173` and
-`http://localhost:4180`, respectively.
-
 ### Authentication sessions
 
 The UI checks the JWT expiry when an account is loaded and while the application

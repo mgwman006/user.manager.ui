@@ -74,11 +74,15 @@ export const AccountProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (reason) {
       notificationApi.error({ message: "Sign-in required", description: reason });
     }
-    window.location.replace(`${authUrl}?outGoingUrl=${encodeURIComponent(userManagerUrl)}&phoneNumber=${encodeURIComponent("")}`);
+    const returnUrl = new URL(userManagerUrl);
+    returnUrl.pathname = window.location.pathname;
+    returnUrl.search = "";
+    returnUrl.hash = "";
+    window.location.replace(`${authUrl}?outGoingUrl=${encodeURIComponent(returnUrl.toString())}&phoneNumber=${encodeURIComponent("")}`);
   }, [notificationApi]);
 
   useEffect(() => onUnauthorized((authorization) => {
-    if (authorization && authorization !== `Bearer ${currentToken.current}`) {
+    if (!currentToken.current || authorization !== `Bearer ${currentToken.current}`) {
       return;
     }
     requireAuthentication("Your sign-in session is no longer valid. Please sign in again.");

@@ -17,7 +17,7 @@ export default function CreateOrganisationPage() {
     setIsSubmitting(true);
     try {
       const created = await createOrganisation(state.accountDetails, values, notificationApi);
-      if (created) navigate("/organisations");
+      if (created) navigate("/");
     } finally {
       setIsSubmitting(false);
     }
@@ -25,7 +25,7 @@ export default function CreateOrganisationPage() {
 
   return (
     <PageLayout title="Create New Organisation" description="Enter your organisation details to get started."
-      actions={<Button icon={<ArrowLeftOutlined />} onClick={() => navigate("/organisations")} disabled={isSubmitting}>Back to organisations</Button>}>
+      actions={<Button icon={<ArrowLeftOutlined />} onClick={() => navigate("/")} disabled={isSubmitting}>Back to organisations</Button>}>
       {contextHolder}
       <Card title="Organisation details">
         <Form layout="vertical" size="large" onFinish={handleCreateOrganisation}>
@@ -65,7 +65,7 @@ export default function CreateOrganisationPage() {
           <Form.Item label="Country" name={["address", "country"]} rules={[{ required: true, message: "Please input the country!" }]}><Input /></Form.Item>
           <Space wrap>
             <Button type="primary" htmlType="submit" loading={isSubmitting}>Create Organisation <RightOutlined /></Button>
-            <Button onClick={() => navigate("/organisations")} disabled={isSubmitting}>Cancel</Button>
+            <Button onClick={() => navigate("/")} disabled={isSubmitting}>Cancel</Button>
           </Space>
         </Form>
       </Card>
